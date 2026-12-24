@@ -18,7 +18,7 @@ MMORPG Tycoon 2 does most of its work on one processor core. In a busy world tha
 
 The graphics settings of the game stay as you set them, and the mod removes no objects or effects.
 
-In a big test world (about 2,600 users online), the game thread needed 16 % less time per frame close to a busy town, because characters outside the view are updated less often. Zoomed out it needed 10 % less, because far characters are updated less often. That is one world on one computer, so your gain can differ. Reports with your world size and frame rate help, see the support link above.
+In a big test world (about 2,600 users online), the game thread needed 16 % less time per frame close to a busy town, because characters outside the view are updated less often. Zoomed out it needed 10 % less, because far characters are updated less often. This is computing time, not frames per second. It was measured in one world on one computer, so your gain can differ. Reports with your world size and frame rate help, see the support link above.
 
 ## Install
 
