@@ -40,7 +40,7 @@ The mod works on its own. Both frame rate limits can be changed in the Mods wind
 [size=5][b]Good to know[/b][/size]
 [list]
 [*]Made for singleplayer. In a co-op session only the frame rate limits stay on.[/*]
-[*][b]Not tested in the game yet:[/b] the two frame rate limits.[/*]
+[*]The two frame rate limits have had the least playtime so far. Tell me if one does not hold.[/*]
 [/list]
 
 [size=5][b]Uninstall[/b][/size]
