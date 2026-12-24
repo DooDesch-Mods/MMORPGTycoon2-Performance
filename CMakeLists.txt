@@ -18,10 +18,10 @@ add_custom_command(TARGET MT2Performance POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/mod.json" "$<TARGET_FILE_DIR:MT2Performance>/mod.json")
 
 enable_testing()
-foreach(name view gl_thread)
+foreach(name view gl_filter)
     add_executable(${name}_tests tests/${name}_tests.cpp)
     target_compile_definitions(${name}_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
     target_compile_options(${name}_tests PRIVATE /W4 /WX /utf-8)
     add_test(NAME ${name} COMMAND ${name}_tests)
 endforeach()
-target_link_libraries(gl_thread_tests PRIVATE opengl32 gdi32 user32)
+target_link_libraries(gl_filter_tests PRIVATE opengl32 gdi32 user32)

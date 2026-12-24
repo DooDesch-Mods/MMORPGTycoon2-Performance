@@ -1,8 +1,8 @@
 // Takes work off the game thread of MMORPG Tycoon 2. Characters outside the view are treated like the far away
-// ones, and the OpenGL calls of a frame run on a second processor core.
+// ones, and OpenGL calls that would change nothing are left out.
 #include "mt2fw/plugin.h"
 #include "native_routes.h"
-#include "gl_thread.h"
+#include "gl_filter.h"
 #include "view.h"
 #include <windows.h>
 #include <atomic>
@@ -53,7 +53,7 @@ const MT2FW_Host* host = nullptr;
 MT2FW_MT2_RoutesV1 routes{};
 uint64_t tokens[4]{};
 uintptr_t image = 0;
-bool world_open = false, second_core = true;
+bool world_open = false;
 int frame_limit = 0, background_limit = 30;
 uint64_t next_check = 0, next_frame = 0;
 std::string last_failure;
@@ -118,7 +118,7 @@ void toon_detour(void* character, float seconds) {
     reinterpret_cast<ToonUpdate>(toon.original)(character, seconds);
 }
 void submit_detour(void* renderer, void* list) {
-    const gl_thread::Session session(second_core);
+    const gl_filter::Scope scope(true);
     reinterpret_cast<Submit>(submit.original)(renderer, list);
 }
 
@@ -163,19 +163,19 @@ bool singleplayer() {
     return request("patches.status", Json::object()).at("authority").at("api.time.set").at("allowed").get<bool>();
 }
 void read_settings() {
-    second_core = request("config.get", {{"key", "second_core"}}).get<bool>();
     frame_limit = request("config.get", {{"key", "frame_limit"}}).get<int>();
     background_limit = request("config.get", {{"key", "background_limit"}}).get<int>();
 }
 void report() {
     const auto count = frames.exchange(0);
     if (!count) return;
-    const auto gl = gl_thread::take_counters();
-    log(gl.failures ? "error" : "info",
-        std::to_string(count) + " frames; per frame: " + std::to_string(characters_hidden.exchange(0) / count) + " of " + std::to_string(characters.exchange(0) / count) +
-            " characters outside the view, " + std::to_string(updates_saved.exchange(0) / count) + " of " + std::to_string(updates.exchange(0) / count) + " updates saved, " +
-            std::to_string(gl.commands / count) + " OpenGL calls on the second core, " + std::to_string(gl.waits / count) + " waits; in total " + std::to_string(gl.returns) + " early returns, " +
-            std::to_string(gl.failures) + " failures");
+    static gl_filter::Count before{};
+    const auto now = gl_filter::total();
+    const auto calls = now.calls - before.calls, skipped = now.skipped - before.skipped;
+    before = now;
+    log("info", std::to_string(count) + " frames; per frame: " + std::to_string(characters_hidden.exchange(0) / count) + " of " + std::to_string(characters.exchange(0) / count) +
+                    " characters outside the view, " + std::to_string(updates_saved.exchange(0) / count) + " of " + std::to_string(updates.exchange(0) / count) + " updates saved, " +
+                    std::to_string(skipped / count) + " of " + std::to_string(calls / count) + " OpenGL calls left out");
 }
 
 // The multiplayer mod uses this place for itself. Then distant characters keep their normal update.
@@ -189,20 +189,15 @@ void install_toon() {
         log("info", std::string("Distant characters keep their normal update: ") + error.what());
     }
 }
-// Drawing works without it, so a refusal here leaves the rest of the mod on.
-void start_second_core() {
+// Drawing works without the filter, so a refusal here leaves the rest of the mod on.
+void start_filter() {
     static bool settled = false;
-    if (settled || !second_core) return;
-    settled = true;
-    if (!gl_thread::enough_cores()) return log("info", "The processor has fewer than 6 threads, so drawing stays on the first core");
+    if (std::exchange(settled, true)) return;
     try {
+        gl_filter::start(reinterpret_cast<void**>(image + game::gl_functions), game::gl_function_count, {{game::gl_index(0x1c4e518), "glUseProgram"}});
         install(submit);
-        gl_thread::start(reinterpret_cast<void**>(image + game::gl_functions), game::gl_function_count,
-                         {{game::gl_index(0x1c4e518), "glUseProgram"}, {game::gl_index(0x1c522c8), "glClear"},
-                          {game::gl_index(0x1c51a18), "glDrawElements"}, {game::gl_index(0x1c51a00), "glDrawElementsInstanced"}});
-        log("info", "Drawing uses a second core");
     } catch (const std::exception& error) {
-        log("error", std::string("Drawing stays on the first core: ") + error.what());
+        log("error", std::string("All OpenGL calls are sent: ") + error.what());
     }
 }
 void MT2FW_CALL on_update(void*, const char*, size_t) {
@@ -213,7 +208,7 @@ void MT2FW_CALL on_update(void*, const char*, size_t) {
     try {
         read_settings();
         prepare();
-        start_second_core();
+        start_filter();
         // Both change what a character does in a frame, so co-op partners would drift apart.
         if (world_open && singleplayer()) {
             install(visibility);
@@ -282,7 +277,6 @@ extern "C" MT2FW_EXPORT int MT2FW_CALL MT2FW_PluginLoad(const MT2FW_Host* api) {
     try {
         define("frame_limit", {{"type", "integer"}, {"default", 0}, {"min", 0}, {"max", 360}, {"label", "Highest frame rate"}, {"description", "0 is no limit."}});
         define("background_limit", {{"type", "integer"}, {"default", 30}, {"min", 0}, {"max", 360}, {"label", "Highest frame rate in the background"}, {"description", "Counts while another window is active. 0 is no limit."}});
-        define("second_core", {{"type", "boolean"}, {"default", true}, {"label", "Draw with a second processor core"}, {"description", "Turn it off if the picture flickers."}});
         tokens[0] = host->subscribe(host->context, "update", on_update, nullptr);
         tokens[1] = host->subscribe(host->context, "world_ready", on_world_ready, nullptr);
         tokens[2] = host->subscribe(host->context, "world_leave", on_world_leave, nullptr);
@@ -303,7 +297,7 @@ extern "C" MT2FW_EXPORT void MT2FW_CALL MT2FW_PluginShutdown() {
     uninstall(visibility);
     uninstall(toon);
     uninstall(submit);
-    if (const auto kept = gl_thread::shut_down()) {
+    if (const auto kept = gl_filter::shut_down()) {
         log("warn", std::to_string(kept) + " OpenGL functions were replaced by another mod, so this mod stays in memory");
         HMODULE self = nullptr;
         if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, reinterpret_cast<LPCWSTR>(&visibility_detour), &self))
