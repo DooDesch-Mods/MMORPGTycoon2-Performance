@@ -18,7 +18,6 @@ int main() {
     check(outside(planes, near_edge, 0), "a character past the edge is out of view");
     check(!outside(planes, near_edge, 10), "the margin keeps a character at the edge");
     check(outside(planes, away, 10), "a character far behind the edge is out of view");
-    check(farther(inside, away, 49) && !farther(inside, away, 51), "distance limit");
 
     check(lowest_limit(0, 0) == 0 && lowest_limit(60, 0) == 60 && lowest_limit(0, 30) == 30 && lowest_limit(60, 30) == 30, "0 is no limit");
     uint64_t next = 0;

@@ -14,10 +14,6 @@ inline bool outside(const float* planes, const float* position, float margin) {
     }
     return false;
 }
-inline bool farther(const float* a, const float* b, float distance) {
-    const float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
-    return x * x + y * y + z * z > distance * distance;
-}
 // 0 is no limit.
 inline int lowest_limit(int a, int b) { return !a ? b : !b ? a : std::min(a, b); }
 // Returns how long to wait and moves next to the end of the coming frame. A late frame starts a new rhythm

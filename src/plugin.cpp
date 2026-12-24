@@ -23,18 +23,15 @@ namespace game {
 constexpr uintptr_t gl_functions = 0x1c4d850;  // table of all OpenGL function pointers
 constexpr size_t gl_function_count = 2532;
 constexpr size_t gl_index(uintptr_t rva) { return (rva - gl_functions) / sizeof(void*); }
-constexpr uintptr_t set_visible = 0x28970, game_pointer = 0x13eb8f0, update_all = 0x16506e0;
+constexpr uintptr_t set_visible = 0x28970, game_pointer = 0x13eb8f0;
 enum Field : size_t {
-    camera = 0x90, camera_position = 0x18, camera_planes = 0x74,
-    position = 0x110, has_destination = 0x269, allow_movement = 0x26a, actor = 0x6f0, visible = 0x808, close = 0x809, waiting_time = 0xad4,
+    camera = 0x90, camera_planes = 0x74,
+    position = 0x110, actor = 0x6f0, visible = 0x808,
 };
 }
-constexpr float hidden_margin = 30.f;      // keeps shadows of characters just outside the view
-constexpr float slow_distance = 400.f;     // from here a character is a few pixels tall
-constexpr float slow_step = .06f;          // seconds between two updates of such a character
+constexpr float hidden_margin = 30.f;  // keeps shadows of characters just outside the view
 
 using Visibility = void (*)(void*);
-using ToonUpdate = void (*)(void*, float);
 using Submit = void (*)(void*, void*);
 struct Hook {
     const char* name;
@@ -43,23 +40,21 @@ struct Hook {
     bool installed = false;
 };
 void visibility_detour(void*);
-void toon_detour(void*, float);
 void submit_detour(void*, void*);
 Hook visibility{"character.visibility.3a2170", reinterpret_cast<void*>(&visibility_detour)};
-Hook toon{"mp.toon-time-normalization.3ea3a0", reinterpret_cast<void*>(&toon_detour)};
 Hook submit{"render.submit.9c8c10", reinterpret_cast<void*>(&submit_detour)};
 
 const MT2FW_Host* host = nullptr;
 MT2FW_MT2_RoutesV1 routes{};
 uint64_t tokens[4]{};
 uintptr_t image = 0;
-bool world_open = false;
+bool world_open = false, filter_calls = false;
 int frame_limit = 0, background_limit = 30;
 uint64_t next_check = 0, next_frame = 0;
 std::string last_failure;
 
 // Written by the hooks on the game thread, read by the update callback.
-std::atomic<uint64_t> characters{0}, characters_hidden{0}, updates{0}, updates_saved{0}, frames{0};
+std::atomic<uint64_t> characters{0}, characters_hidden{0}, frames{0};
 
 template <class T> T& at(void* object, size_t offset) { return *reinterpret_cast<T*>(static_cast<char*>(object) + offset); }
 void* camera() {
@@ -102,23 +97,8 @@ void visibility_detour(void* character) {
     at<uint16_t>(character, game::visible) = 0;
     if (void* const actor = at<void*>(character, game::actor)) reinterpret_cast<void (*)(void*, bool)>(image + game::set_visible)(actor, false);
 }
-// Uses the time account the game keeps for hidden characters: the next full update gets the whole time.
-void toon_detour(void* character, float seconds) {
-    updates.fetch_add(1, std::memory_order_relaxed);
-    float& waiting = at<float>(character, game::waiting_time);
-    const bool walking = at<uint8_t>(character, game::has_destination) && at<uint8_t>(character, game::allow_movement);
-    void* const view = camera();
-    if (view && !walking && at<uint8_t>(character, game::visible) && !at<uint8_t>(character, game::close) &&
-        !**reinterpret_cast<uint8_t**>(image + game::update_all) && waiting + seconds < slow_step &&
-        farther(&at<float>(view, game::camera_position), &at<float>(character, game::position), slow_distance)) {
-        waiting += seconds;
-        updates_saved.fetch_add(1, std::memory_order_relaxed);
-        return;
-    }
-    reinterpret_cast<ToonUpdate>(toon.original)(character, seconds);
-}
 void submit_detour(void* renderer, void* list) {
-    const gl_filter::Scope scope(true);
+    const gl_filter::Scope scope(filter_calls);
     reinterpret_cast<Submit>(submit.original)(renderer, list);
 }
 
@@ -165,6 +145,7 @@ bool singleplayer() {
 void read_settings() {
     frame_limit = request("config.get", {{"key", "frame_limit"}}).get<int>();
     background_limit = request("config.get", {{"key", "background_limit"}}).get<int>();
+    filter_calls = request("config.get", {{"key", "filter_calls"}}).get<bool>();
 }
 void report() {
     const auto count = frames.exchange(0);
@@ -174,28 +155,17 @@ void report() {
     const auto calls = now.calls - before.calls, skipped = now.skipped - before.skipped;
     before = now;
     log("info", std::to_string(count) + " frames; per frame: " + std::to_string(characters_hidden.exchange(0) / count) + " of " + std::to_string(characters.exchange(0) / count) +
-                    " characters outside the view, " + std::to_string(updates_saved.exchange(0) / count) + " of " + std::to_string(updates.exchange(0) / count) + " updates saved, " +
-                    std::to_string(skipped / count) + " of " + std::to_string(calls / count) + " OpenGL calls left out");
+                    " characters outside the view, " + std::to_string(skipped / count) + " of " + std::to_string(calls / count) + " OpenGL calls left out");
 }
 
-// The multiplayer mod uses this place for itself. Then distant characters keep their normal update.
-void install_toon() {
-    static bool refused = false;
-    if (refused) return;
-    try {
-        install(toon);
-    } catch (const std::exception& error) {
-        refused = true;
-        log("info", std::string("Distant characters keep their normal update: ") + error.what());
-    }
-}
 // Drawing works without the filter, so a refusal here leaves the rest of the mod on.
 void start_filter() {
     static bool settled = false;
-    if (std::exchange(settled, true)) return;
+    if (!filter_calls || std::exchange(settled, true)) return;
     try {
         gl_filter::start(reinterpret_cast<void**>(image + game::gl_functions), game::gl_function_count, {{game::gl_index(0x1c4e518), "glUseProgram"}});
         install(submit);
+        log("info", "Drawing calls that change nothing are left out");
     } catch (const std::exception& error) {
         log("error", std::string("All OpenGL calls are sent: ") + error.what());
     }
@@ -209,14 +179,9 @@ void MT2FW_CALL on_update(void*, const char*, size_t) {
         read_settings();
         prepare();
         start_filter();
-        // Both change what a character does in a frame, so co-op partners would drift apart.
-        if (world_open && singleplayer()) {
-            install(visibility);
-            install_toon();
-        } else {
-            uninstall(visibility);
-            uninstall(toon);
-        }
+        // This changes how often a character is updated, so co-op partners would drift apart.
+        if (world_open && singleplayer()) install(visibility);
+        else uninstall(visibility);
         if (now >= next_report) {
             next_report = now + 60000;
             report();
@@ -250,7 +215,6 @@ void MT2FW_CALL on_render(void*, const char*, size_t) {
 void MT2FW_CALL on_world_leave(void*, const char*, size_t) {
     world_open = false;
     uninstall(visibility);
-    uninstall(toon);
 }
 void MT2FW_CALL on_world_ready(void*, const char*, size_t) {
     world_open = true;
@@ -277,6 +241,7 @@ extern "C" MT2FW_EXPORT int MT2FW_CALL MT2FW_PluginLoad(const MT2FW_Host* api) {
     try {
         define("frame_limit", {{"type", "integer"}, {"default", 0}, {"min", 0}, {"max", 360}, {"label", "Highest frame rate"}, {"description", "0 is no limit."}});
         define("background_limit", {{"type", "integer"}, {"default", 30}, {"min", 0}, {"max", 360}, {"label", "Highest frame rate in the background"}, {"description", "Counts while another window is active. 0 is no limit."}});
+        define("filter_calls", {{"type", "boolean"}, {"default", false}, {"label", "Leave out repeated drawing calls (experimental)"}, {"description", "Not tested in the game yet. Turn it off if the picture looks wrong."}});
         tokens[0] = host->subscribe(host->context, "update", on_update, nullptr);
         tokens[1] = host->subscribe(host->context, "world_ready", on_world_ready, nullptr);
         tokens[2] = host->subscribe(host->context, "world_leave", on_world_leave, nullptr);
@@ -295,7 +260,6 @@ extern "C" MT2FW_EXPORT void MT2FW_CALL MT2FW_PluginShutdown() {
     if (!host) return;
     release();
     uninstall(visibility);
-    uninstall(toon);
     uninstall(submit);
     if (const auto kept = gl_filter::shut_down()) {
         log("warn", std::to_string(kept) + " OpenGL functions were replaced by another mod, so this mod stays in memory");

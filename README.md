@@ -4,15 +4,18 @@ More frames per second in busy MMORPG Tycoon 2 worlds, and less load while the g
 
 > 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/performance](https://support.doodesch.de/performance).
 
+![MT2 Performance - More frames per second in busy worlds](assets/brand/banner.png)
+
 ## What it does
 
 MMORPG Tycoon 2 does most of its work on one processor core. In a busy world that core is full while the graphics card waits.
 
-- Characters outside your view are updated less often. The game already does this for characters that are far away.
-- The drawing commands of each frame run on a second processor core.
+- Characters outside your view are animated and updated less often. The game already does this for characters that are far away. The gain is largest when you are zoomed in on a busy place.
 - While another window is active, the game draws at most 30 frames per second.
 
 The graphics settings of the game stay as you set them, and the mod removes no objects or effects.
+
+This is an early version. The gain depends on your world and your view, and it is not measured on other computers yet. Reports with your world size and frame rate help, see the support link above.
 
 ## Install
 
@@ -30,11 +33,11 @@ The defaults are right for most computers. Change them in the in-game Mods windo
 | --- | --- | --- |
 | Highest frame rate | 0 | 0 is no limit. A limit keeps the computer cooler and quieter |
 | Highest frame rate in the background | 30 | Counts while another window is active. 0 is no limit |
-| Draw with a second processor core | on | Turn it off if the picture flickers. Needs a processor with 6 threads or more |
+| Leave out repeated drawing calls (experimental) | off | Skips calls to the graphics driver that would change nothing. Not tested in the game yet |
 
 ## Co-op
 
-In a co-op session all characters are updated as usual, so every player sees the same world. The second core and the frame rate limits stay on.
+In a co-op session all characters are updated as usual, so every player sees the same world. The frame rate limits stay on.
 
 ## Saves
 
