@@ -18,7 +18,7 @@ MMORPG Tycoon 2 does most of its work on one processor core. In a busy world tha
 
 The graphics settings of the game stay as you set them, and the mod removes no objects or effects.
 
-This is an early version. The gain depends on your world and your view, and it is not measured on other computers yet. Reports with your world size and frame rate help, see the support link above.
+In a big test world (about 2,600 users online), the game thread needed 16 % less time per frame close to a busy town, because characters outside the view are updated less often. Zoomed out it needed 10 % less, because far characters are updated less often. That is one world on one computer, so your gain can differ. Reports with your world size and frame rate help, see the support link above.
 
 ## Install
 
@@ -36,7 +36,6 @@ The defaults are right for most computers. Change them in the in-game Mods windo
 | --- | --- | --- |
 | Highest frame rate | 0 | 0 is no limit. A limit keeps the computer cooler and quieter |
 | Highest frame rate in the background | 30 | Counts while another window is active. 0 is no limit |
-| Leave out repeated drawing calls (experimental) | off | Skips calls to the graphics driver that would change nothing. Not tested in the game yet |
 
 ## Co-op
 

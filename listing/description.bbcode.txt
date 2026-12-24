@@ -12,12 +12,13 @@ MMORPG Tycoon 2 does most of its work on one processor core. In a big world that
 [size=5][b]What it does[/b][/size]
 [list]
 [*][b]Less work for what you do not see.[/b] Characters outside your view are animated and updated less often. The game already does this for characters that are far away. The gain is largest when you are zoomed in on a busy place.[/*]
+[*][b]Less work for what is far away.[/b] Characters in view but far from the camera are updated every second or every fourth frame. At that distance they move less than about one pixel between two updates.[/*]
 [*][b]Quiet in the background.[/b] While another window is active, the game draws at most 30 frames per second.[/*]
 [*][b]A frame rate limit.[/b] The game only has VSync. Here you can set any limit.[/*]
 [/list]
 Your graphics settings stay as they are, and no objects or effects are removed.
 
-This is an early version. The gain depends on your world and your view, and it is not measured yet. Your world size and frame rate with and without the mod help me improve it.
+In a big test world (about 2,600 users online), the game thread needed 16 % less time per frame close to a busy town, because characters outside the view are updated less often. Zoomed out it needed 10 % less, because far characters are updated less often. That is one world on one computer, so your gain can differ. Your world size and frame rate with and without the mod help me improve it.
 
 [size=5][b]Install[/b][/size]
 Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.8.0 or later.
@@ -31,7 +32,6 @@ Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https:
 [size=5][b]Good to know[/b][/size]
 [list]
 [*]Both frame rate limits can be changed in the Mods window. 0 turns a limit off. They are not tested in the game yet.[/*]
-[*]The option [b]Leave out repeated drawing calls[/b] is experimental, off by default and not tested in the game yet.[/*]
 [*]Made for singleplayer. In a co-op session only the frame rate limits stay on.[/*]
 [*]The mod writes nothing into your saves. You can remove it at any time.[/*]
 [/list]

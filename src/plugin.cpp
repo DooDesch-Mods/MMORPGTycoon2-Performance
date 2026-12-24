@@ -1,8 +1,7 @@
 // Takes work off the game thread of MMORPG Tycoon 2. Characters outside the view or far from the camera are updated
-// less often, and OpenGL calls that would change nothing are left out.
+// less often.
 #include "mt2fw/plugin.h"
 #include "native_routes.h"
-#include "gl_filter.h"
 #include "view.h"
 #include <windows.h>
 #include <intrin.h>
@@ -21,9 +20,6 @@ constexpr const char* mod_id = "doodesch.performance";
 
 // Layout of MT2.exe, Steam build 26719430. The framework names its hook targets only in that build.
 namespace game {
-constexpr uintptr_t gl_functions = 0x1c4d850;  // table of all OpenGL function pointers
-constexpr size_t gl_function_count = 2532;
-constexpr size_t gl_index(uintptr_t rva) { return (rva - gl_functions) / sizeof(void*); }
 constexpr uintptr_t set_visible = 0x28970, game_pointer = 0x13eb8f0;
 constexpr uintptr_t update_always = 0x16506e0;  // pointer to the switch that turns the economy mode off
 enum Field : size_t {
@@ -38,7 +34,6 @@ constexpr Kind kinds[] = {{0x3eeed3, 0xad4}, {0x3c52a2, 0x938}, {0x3cd8b8, 0x85c
 constexpr float hidden_margin = 30.f;  // keeps shadows of characters just outside the view
 
 using Visibility = void (*)(void*);
-using Submit = void (*)(void*, void*);
 struct Hook {
     const char* name;
     void* detour;
@@ -46,15 +41,13 @@ struct Hook {
     bool installed = false;
 };
 void visibility_detour(void*);
-void submit_detour(void*, void*);
 Hook visibility{"character.visibility.3a2170", reinterpret_cast<void*>(&visibility_detour)};
-Hook submit{"render.submit.9c8c10", reinterpret_cast<void*>(&submit_detour)};
 
 const MT2FW_Host* host = nullptr;
 MT2FW_MT2_RoutesV1 routes{};
 uint64_t tokens[4]{};
 uintptr_t image = 0;
-bool world_open = false, filter_calls = false;
+bool world_open = false;
 int frame_limit = 0, background_limit = 30;
 uint64_t next_check = 0, next_frame = 0;
 std::string last_failure;
@@ -122,10 +115,6 @@ void visibility_detour(void* character) {
     at<uint16_t>(character, game::visible) = 0;
     if (void* const actor = at<void*>(character, game::actor)) reinterpret_cast<void (*)(void*, bool)>(image + game::set_visible)(actor, false);
 }
-void submit_detour(void* renderer, void* list) {
-    const gl_filter::Scope scope(filter_calls);
-    reinterpret_cast<Submit>(submit.original)(renderer, list);
-}
 
 void step(const Hook& hook, const char* what, MT2FW_MT2_Result result, const MT2FW_MT2_RouteReceipt& receipt) {
     if (result == MT2FW_MT2_OK) return;
@@ -170,31 +159,14 @@ bool singleplayer() {
 void read_settings() {
     frame_limit = request("config.get", {{"key", "frame_limit"}}).get<int>();
     background_limit = request("config.get", {{"key", "background_limit"}}).get<int>();
-    filter_calls = request("config.get", {{"key", "filter_calls"}}).get<bool>();
 }
 void report() {
     const auto count = frames.exchange(0);
     if (!count) return;
-    static gl_filter::Count before{};
-    const auto now = gl_filter::total();
-    const auto calls = now.calls - before.calls, skipped = now.skipped - before.skipped;
-    before = now;
     log("info", std::to_string(count) + " frames; per frame: " + std::to_string(characters_hidden.exchange(0) / count) + " of " + std::to_string(characters.exchange(0) / count) +
-                    " characters outside the view, " + std::to_string(characters_waiting.exchange(0) / count) + " far away and not due, " + std::to_string(skipped / count) + " of " + std::to_string(calls / count) + " OpenGL calls left out");
+                    " characters outside the view, " + std::to_string(characters_waiting.exchange(0) / count) + " far away and not due");
 }
 
-// Drawing works without the filter, so a refusal here leaves the rest of the mod on.
-void start_filter() {
-    static bool settled = false;
-    if (!filter_calls || std::exchange(settled, true)) return;
-    try {
-        gl_filter::start(reinterpret_cast<void**>(image + game::gl_functions), game::gl_function_count, {{game::gl_index(0x1c4e518), "glUseProgram"}});
-        install(submit);
-        log("info", "Drawing calls that change nothing are left out");
-    } catch (const std::exception& error) {
-        log("error", std::string("All OpenGL calls are sent: ") + error.what());
-    }
-}
 void MT2FW_CALL on_update(void*, const char*, size_t) {
     static uint64_t next_report = 0;
     const auto now = GetTickCount64();
@@ -203,7 +175,6 @@ void MT2FW_CALL on_update(void*, const char*, size_t) {
     try {
         read_settings();
         prepare();
-        start_filter();
         // This changes how often a character is updated, so co-op partners would drift apart.
         if (world_open && singleplayer()) install(visibility);
         else uninstall(visibility);
@@ -267,7 +238,6 @@ extern "C" MT2FW_EXPORT int MT2FW_CALL MT2FW_PluginLoad(const MT2FW_Host* api) {
     try {
         define("frame_limit", {{"type", "integer"}, {"default", 0}, {"min", 0}, {"max", 360}, {"label", "Highest frame rate"}, {"description", "0 is no limit."}});
         define("background_limit", {{"type", "integer"}, {"default", 30}, {"min", 0}, {"max", 360}, {"label", "Highest frame rate in the background"}, {"description", "Counts while another window is active. 0 is no limit."}});
-        define("filter_calls", {{"type", "boolean"}, {"default", false}, {"label", "Leave out repeated drawing calls (experimental)"}, {"description", "Not tested in the game yet. Turn it off if the picture looks wrong."}});
         tokens[0] = host->subscribe(host->context, "update", on_update, nullptr);
         tokens[1] = host->subscribe(host->context, "world_ready", on_world_ready, nullptr);
         tokens[2] = host->subscribe(host->context, "world_leave", on_world_leave, nullptr);
@@ -286,12 +256,5 @@ extern "C" MT2FW_EXPORT void MT2FW_CALL MT2FW_PluginShutdown() {
     if (!host) return;
     release();
     uninstall(visibility);
-    uninstall(submit);
-    if (const auto kept = gl_filter::shut_down()) {
-        log("warn", std::to_string(kept) + " OpenGL functions were replaced by another mod, so this mod stays in memory");
-        HMODULE self = nullptr;
-        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, reinterpret_cast<LPCWSTR>(&visibility_detour), &self))
-            log("error", "The mod could not stay in memory: " + std::to_string(GetLastError()));
-    }
     host = nullptr;
 }
