@@ -1,10 +1,10 @@
 # MT2 Performance
 
-More frames per second in busy MMORPG Tycoon 2 worlds, and less load while the game is in the background.
+Less work for your processor in busy MMORPG Tycoon 2 worlds, and less load while the game is in the background.
 
 > 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/performance](https://support.doodesch.de/performance).
 
-![MT2 Performance - More frames per second in busy worlds](assets/brand/banner.png)
+![MT2 Performance - Less work for your processor in busy worlds](assets/brand/banner.png)
 
 [Download on Nexus Mods](https://www.nexusmods.com/mmorpgtycoon2/mods/35) - [GitHub releases](https://github.com/DooDesch-Mods/MMORPGTycoon2-Performance/releases)
 

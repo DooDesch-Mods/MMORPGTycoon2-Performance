@@ -25,7 +25,7 @@ def main():
     draw.text((76 * s, 150 * s), "A MOD FOR MMORPG TYCOON 2", font=font("segoeui", 24), fill=MUTED)
     draw.text((72 * s, 200 * s), "PERFORMANCE", font=font("segoeuib", 98), fill=CYAN)
     draw.rectangle([78 * s, 356 * s, 154 * s, 361 * s], fill=GOLD)
-    draw.text((76 * s, 384 * s), "More frames per second", font=font("seguisb", 36), fill=INK)
+    draw.text((76 * s, 384 * s), "Less work for your processor", font=font("seguisb", 36), fill=INK)
     draw.text((76 * s, 430 * s), "in busy worlds.", font=font("seguisb", 36), fill=INK)
     draw.text((76 * s, 560 * s), "Powered by MT2 Mod Framework", font=font("segoeui", 20), fill=MUTED)
     target = ROOT / "assets/brand/banner.png"

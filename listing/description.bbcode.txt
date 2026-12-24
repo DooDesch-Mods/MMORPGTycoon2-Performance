@@ -1,5 +1,5 @@
 [size=6][b]Performance[/b][/size]
-[size=4]More frames per second in busy worlds.[/size]
+[size=4]Less work for your processor in busy worlds.[/size]
 
 🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/performance]support.doodesch.de/performance[/url].
 
