@@ -55,6 +55,7 @@ static std::vector<uint32_t> picture(bool second) {
 }
 
 int main() {
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
     const HWND window = CreateWindowW(L"STATIC", L"", WS_POPUP, 0, 0, side, side, nullptr, nullptr, nullptr, nullptr);
     const HDC device = GetDC(window);
     PIXELFORMATDESCRIPTOR format{};

@@ -438,10 +438,13 @@ inline void start(void** table, size_t count, const std::vector<Hint>& hints = {
     if (!wglGetCurrentContext()) throw std::runtime_error("No OpenGL context on this thread");
     if (!buffer) buffer = static_cast<char*>(VirtualAlloc(nullptr, buffer_size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
     if (!thunks) {
-        thunk_limit = count + spare_thunks;
+        thunk_limit = 2 * count + spare_thunks;
         thunks = static_cast<uint8_t*>(VirtualAlloc(nullptr, thunk_limit * thunk_size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
     }
     if (!buffer || !thunks) fail("No memory for the second core");
+    // Thunks of an earlier start stay valid, because another mod may still hold their addresses.
+    if (thunk_count + count > thunk_limit) throw std::runtime_error("The second core was started too often");
+    protect_thunks(PAGE_READWRITE);
     if (!wake) wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!wake) fail("No event for the second core");
 
@@ -464,7 +467,9 @@ inline void start(void** table, size_t count, const std::vector<Hint>& hints = {
             const Recorder& candidate = recorders()[k];
             if (pointer == addresses[k].driver || pointer == addresses[k].library) {
                 if (!*candidate.base) *candidate.base = pointer;
-                if (*candidate.base == pointer) recorder = &candidate;
+                if (*candidate.base != pointer) continue;
+                *candidate.outer = nullptr;
+                recorder = &candidate;
             } else if (std::any_of(hints.begin(), hints.end(), [&](const Hint& hint) { return hint.index == i && !std::strcmp(hint.name, candidate.name); })) {
                 if (!*candidate.base) *candidate.base = addresses[k].driver ? addresses[k].driver : addresses[k].library;
                 if (!*candidate.base) continue;
