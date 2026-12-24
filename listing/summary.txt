@@ -1,1 +1,1 @@
-Less work for your processor in busy worlds: the game spends less time on characters you do not see, and it uses less of your computer in the background. Early version. Requires MT2 Mod Framework 0.8.0.
+Less work for your processor in busy worlds, and less load while another window is active. Early version. Needs MT2 Mod Framework 0.8.0.

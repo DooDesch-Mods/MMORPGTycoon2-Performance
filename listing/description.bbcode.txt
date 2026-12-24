@@ -1,5 +1,5 @@
-[size=6][b]Performance[/b][/size]
-[size=4]Less work for your processor in busy worlds.[/size]
+[size=6][b]MT2 Performance[/b][/size]
+Less work for your processor in busy worlds. Early version.
 
 🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/performance]support.doodesch.de/performance[/url].
 
@@ -20,23 +20,33 @@ Your graphics settings stay as they are, and no objects or effects are removed.
 
 In a big test world (about 2,600 users online), the game thread needed 16 % less time per frame close to a busy town, because characters outside the view are updated less often. Zoomed out it needed 10 % less, because far characters are updated less often. This is computing time, not frames per second. It was measured in one world on one computer, so your gain can differ. Your world size and frame rate with and without the mod help me improve it.
 
-[size=5][b]Install[/b][/size]
-Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.8.0 or later.
-
-[list=1]
-[*]Install MT2 Mod Framework.[/*]
-[*]Install the Performance ZIP with the [url=https://www.nexusmods.com/site/mods/2465]Vortex extension[/url]. By hand: put the folder [font=Courier New]doodesch.performance[/font] into [font=Courier New]mods[/font] in your Framework profile.[/*]
-[*]Start the game and load a world.[/*]
+[size=5][b]Requirements[/b][/size]
+[list]
+[*]MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64)
+[*][url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.8.0 or newer
 [/list]
+
+[size=5][b]Installation[/b][/size]
+[list=1]
+[*]Close the game. Install the [url=https://www.nexusmods.com/site/mods/2465]MMORPG Tycoon 2 Vortex Extension[/url] and the Framework Runtime.
+[*]Install Performance through Vortex, enable it and deploy.
+[*]Start the game through Steam and load a world.
+[/list]
+By hand: extract the folder [font=Courier New]doodesch.performance[/font] into [font=Courier New]mods[/font] in your Framework profile.
+
+[size=5][b]How to use[/b][/size]
+The mod works on its own. Both frame rate limits can be changed in the Mods window, and 0 turns a limit off.
 
 [size=5][b]Good to know[/b][/size]
 [list]
-[*]Both frame rate limits can be changed in the Mods window. 0 turns a limit off. They are not tested in the game yet.[/*]
 [*]Made for singleplayer. In a co-op session only the frame rate limits stay on.[/*]
-[*]The mod writes nothing into your saves. You can remove it at any time.[/*]
+[*][b]Not tested in the game yet:[/b] the two frame rate limits.[/*]
 [/list]
 
-[size=5][b]Links[/b][/size]
-[url=https://github.com/DooDesch-Mods/MMORPGTycoon2-Performance]Source and changelog[/url]
+[size=5][b]Uninstall[/b][/size]
+Close the game, remove the mod in Vortex and deploy. The mod writes nothing into your saves.
+
+[size=5][b]Credits[/b][/size]
+By DooDesch. MMORPG Tycoon 2 is by VectorStorm. This is an independent community project. [url=https://github.com/DooDesch-Mods/MMORPGTycoon2-Performance]Source and changelog[/url]
 
 [size=2][color=#888888]Thanks to everyone who endorses, reports bugs or shares ideas. Tips toward server costs: [url=https://ko-fi.com/doodesch]ko-fi.com/doodesch[/url][/color][/size]
