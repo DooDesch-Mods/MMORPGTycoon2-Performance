@@ -1,0 +1,16 @@
+name: Announce release
+
+# Runs for a release that a person or a local tool publishes. A release made by a workflow with the
+# standard token starts no release event, so such a workflow calls the shared workflow itself.
+on:
+  release:
+    types: [published]
+
+jobs:
+  discord:
+    permissions:
+      contents: write # Mark the release as announced.
+    uses: DooDesch-Mods/.github/.github/workflows/mt2-announce.yml@main
+    with:
+      tag: ${{ github.event.release.tag_name }}
+    secrets: inherit
