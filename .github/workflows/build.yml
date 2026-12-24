@@ -1,0 +1,37 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mod
+      - uses: actions/checkout@v4
+        with:
+          repository: DooDesch-Mods/MMORPGTycoon2-ModFramework
+          ref: v0.8.0
+          path: framework
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Configure
+        run: cmake -S mod -B mod/build -A x64 -DMT2FW_SOURCE="${{ github.workspace }}/framework"
+      - name: Build
+        run: cmake --build mod/build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir mod/build -C Release --output-on-failure
+      - name: Package
+        run: python mod/tools/package_mod.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MT2Performance-windows-x64-${{ github.sha }}
+          path: mod/dist/*.zip
+          if-no-files-found: error
