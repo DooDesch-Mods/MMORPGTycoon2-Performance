@@ -14,6 +14,19 @@ inline bool outside(const float* planes, const float* position, float margin) {
     }
     return false;
 }
+inline float distance_squared(const float* a, const float* b) {
+    const float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+    return x * x + y * y + z * z;
+}
+// How many frames share one update of a character in view. A walking character moves less than about one pixel
+// between two updates at these distances.
+inline uint32_t frames_per_update(float distance_squared) {
+    return distance_squared < 300.f * 300 ? 1 : distance_squared < 600.f * 600 ? 2 : 4;
+}
+// Spreads the updates of all characters evenly over the frames.
+inline bool has_turn(uint32_t frame, uintptr_t character, uint32_t every) {
+    return (frame + uint32_t((uint64_t(character >> 4) * 0x9e3779b97f4a7c15u) >> 40)) % every == 0;
+}
 // 0 is no limit.
 inline int lowest_limit(int a, int b) { return !a ? b : !b ? a : std::min(a, b); }
 // Returns how long to wait and moves next to the end of the coming frame. A late frame starts a new rhythm

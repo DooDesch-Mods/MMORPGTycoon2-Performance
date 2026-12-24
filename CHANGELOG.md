@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Characters in view but far from the camera are updated every second or every fourth frame. This saves the most when you look at a large part of a busy world.
+
 ## 0.1.0
 
 ### Added

@@ -11,6 +11,7 @@ More frames per second in busy MMORPG Tycoon 2 worlds, and less load while the g
 MMORPG Tycoon 2 does most of its work on one processor core. In a busy world that core is full while the graphics card waits.
 
 - Characters outside your view are animated and updated less often. The game already does this for characters that are far away. The gain is largest when you are zoomed in on a busy place.
+- Characters in view but far from the camera are updated every second or every fourth frame. At that distance they move less than about one pixel between two updates.
 - While another window is active, the game draws at most 30 frames per second.
 
 The graphics settings of the game stay as you set them, and the mod removes no objects or effects.

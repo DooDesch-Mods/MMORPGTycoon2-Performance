@@ -2,7 +2,7 @@
   "id": "doodesch.performance",
   "name": "Performance",
   "description": "More frames per second in busy worlds, and less load while the game is in the background.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "api_version": "1.0.0",
   "type": "native",
   "entry": "MT2Performance.dll",

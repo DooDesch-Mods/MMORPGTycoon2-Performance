@@ -1,10 +1,11 @@
-// Takes work off the game thread of MMORPG Tycoon 2. Characters outside the view are treated like the far away
-// ones, and OpenGL calls that would change nothing are left out.
+// Takes work off the game thread of MMORPG Tycoon 2. Characters outside the view or far from the camera are updated
+// less often, and OpenGL calls that would change nothing are left out.
 #include "mt2fw/plugin.h"
 #include "native_routes.h"
 #include "gl_filter.h"
 #include "view.h"
 #include <windows.h>
+#include <intrin.h>
 #include <atomic>
 #include <mutex>
 #include <stdexcept>
@@ -24,10 +25,15 @@ constexpr uintptr_t gl_functions = 0x1c4d850;  // table of all OpenGL function p
 constexpr size_t gl_function_count = 2532;
 constexpr size_t gl_index(uintptr_t rva) { return (rva - gl_functions) / sizeof(void*); }
 constexpr uintptr_t set_visible = 0x28970, game_pointer = 0x13eb8f0;
+constexpr uintptr_t update_always = 0x16506e0;  // pointer to the switch that turns the economy mode off
 enum Field : size_t {
-    camera = 0x90, camera_planes = 0x74,
-    position = 0x110, actor = 0x6f0, visible = 0x808,
+    camera = 0x90, camera_position = 0x18, camera_planes = 0x74,
+    position = 0x110, longest_wait = 0x2b0, actor = 0x6f0, visible = 0x808,
 };
+constexpr float wait_limit = 8.f;
+// Where each kind of character asks for its visibility, and where it adds up the time it has not been updated for.
+struct Kind { uintptr_t return_address; size_t waiting; };
+constexpr Kind kinds[] = {{0x3eeed3, 0xad4}, {0x3c52a2, 0x938}, {0x3cd8b8, 0x85c}};
 }
 constexpr float hidden_margin = 30.f;  // keeps shadows of characters just outside the view
 
@@ -54,7 +60,8 @@ uint64_t next_check = 0, next_frame = 0;
 std::string last_failure;
 
 // Written by the hooks on the game thread, read by the update callback.
-std::atomic<uint64_t> characters{0}, characters_hidden{0}, frames{0};
+std::atomic<uint64_t> characters{0}, characters_hidden{0}, characters_waiting{0}, frames{0};
+std::atomic<uint32_t> frame{0};
 
 template <class T> T& at(void* object, size_t offset) { return *reinterpret_cast<T*>(static_cast<char*>(object) + offset); }
 void* camera() {
@@ -85,14 +92,32 @@ void failure(const std::string& cause) {
     log("error", cause);
 }
 
+// A character without the visible flag adds up its time instead of being updated. The drawn model keeps its own
+// flag, so it stays on the screen. The game updates a character that has waited long enough even without the flag
+// and would hide the model then, so such a character keeps the flag.
+void wait_far_away(void* character, void* view, uintptr_t caller) {
+    const auto every = frames_per_update(distance_squared(&at<float>(view, game::camera_position), &at<float>(character, game::position)));
+    if (has_turn(frame.load(std::memory_order_relaxed), reinterpret_cast<uintptr_t>(character), every)) return;
+    if (**reinterpret_cast<const uint8_t* const*>(image + game::update_always)) return;
+    for (const auto& kind : game::kinds) {
+        if (kind.return_address != caller) continue;
+        const float waiting = at<float>(character, kind.waiting);
+        if (!(waiting < game::wait_limit && waiting < at<float>(character, game::longest_wait))) return;
+        at<uint8_t>(character, game::visible) = 0;
+        characters_waiting.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+}
 // The game hides characters beyond 2400 units and then updates them less often. A character outside the view
 // gets the same state, and the original call shows it again in the frame it comes back.
 void visibility_detour(void* character) {
+    const auto caller = reinterpret_cast<uintptr_t>(_ReturnAddress()) - image;
     reinterpret_cast<Visibility>(visibility.original)(character);
     if (!at<uint8_t>(character, game::visible)) return;
     characters.fetch_add(1, std::memory_order_relaxed);
     void* const view = camera();
-    if (!view || !outside(&at<float>(view, game::camera_planes), &at<float>(character, game::position), hidden_margin)) return;
+    if (!view) return;
+    if (!outside(&at<float>(view, game::camera_planes), &at<float>(character, game::position), hidden_margin)) return wait_far_away(character, view, caller);
     characters_hidden.fetch_add(1, std::memory_order_relaxed);
     at<uint16_t>(character, game::visible) = 0;
     if (void* const actor = at<void*>(character, game::actor)) reinterpret_cast<void (*)(void*, bool)>(image + game::set_visible)(actor, false);
@@ -155,7 +180,7 @@ void report() {
     const auto calls = now.calls - before.calls, skipped = now.skipped - before.skipped;
     before = now;
     log("info", std::to_string(count) + " frames; per frame: " + std::to_string(characters_hidden.exchange(0) / count) + " of " + std::to_string(characters.exchange(0) / count) +
-                    " characters outside the view, " + std::to_string(skipped / count) + " of " + std::to_string(calls / count) + " OpenGL calls left out");
+                    " characters outside the view, " + std::to_string(characters_waiting.exchange(0) / count) + " far away and not due, " + std::to_string(skipped / count) + " of " + std::to_string(calls / count) + " OpenGL calls left out");
 }
 
 // Drawing works without the filter, so a refusal here leaves the rest of the mod on.
@@ -200,6 +225,7 @@ bool in_background() {
 // The game draws as many frames as it can when VSync is off, also behind other windows.
 void MT2FW_CALL on_render(void*, const char*, size_t) {
     frames.fetch_add(1, std::memory_order_relaxed);
+    frame.fetch_add(1, std::memory_order_relaxed);
     static const HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
     static const int64_t frequency = [] { LARGE_INTEGER value; QueryPerformanceFrequency(&value); return value.QuadPart; }();
     const int limit = lowest_limit(frame_limit, in_background() ? background_limit : 0);
