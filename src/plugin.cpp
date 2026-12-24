@@ -46,7 +46,7 @@ void visibility_detour(void*);
 void toon_detour(void*, float);
 void submit_detour(void*, void*);
 Hook visibility{"character.visibility.3a2170", reinterpret_cast<void*>(&visibility_detour)};
-Hook toon{"toon.update.3eeeb0", reinterpret_cast<void*>(&toon_detour)};
+Hook toon{"mp.toon-time-normalization.3ea3a0", reinterpret_cast<void*>(&toon_detour)};
 Hook submit{"render.submit.9c8c10", reinterpret_cast<void*>(&submit_detour)};
 
 const MT2FW_Host* host = nullptr;
@@ -178,6 +178,17 @@ void report() {
             std::to_string(gl.failures) + " failures");
 }
 
+// The multiplayer mod uses this place for itself. Then distant characters keep their normal update.
+void install_toon() {
+    static bool refused = false;
+    if (refused) return;
+    try {
+        install(toon);
+    } catch (const std::exception& error) {
+        refused = true;
+        log("info", std::string("Distant characters keep their normal update: ") + error.what());
+    }
+}
 // Drawing works without it, so a refusal here leaves the rest of the mod on.
 void start_second_core() {
     static bool settled = false;
@@ -206,7 +217,7 @@ void MT2FW_CALL on_update(void*, const char*, size_t) {
         // Both change what a character does in a frame, so co-op partners would drift apart.
         if (world_open && singleplayer()) {
             install(visibility);
-            install(toon);
+            install_toon();
         } else {
             uninstall(visibility);
             uninstall(toon);
