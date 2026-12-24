@@ -6,6 +6,8 @@ More frames per second in busy MMORPG Tycoon 2 worlds, and less load while the g
 
 ![MT2 Performance - More frames per second in busy worlds](assets/brand/banner.png)
 
+[Download on Nexus Mods](https://www.nexusmods.com/mmorpgtycoon2/mods/35) - [GitHub releases](https://github.com/DooDesch-Mods/MMORPGTycoon2-Performance/releases)
+
 ## What it does
 
 MMORPG Tycoon 2 does most of its work on one processor core. In a busy world that core is full while the graphics card waits.

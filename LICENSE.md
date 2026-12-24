@@ -48,7 +48,7 @@ free right to use, change and publish it as part of the Software, under this lic
 
 - The DooDesch namespace on Thunderstore
 - The DooDesch pages on Nexus Mods
-- https://github.com/DooDesch-Mods/MMORPGTycoon2-Profiler/releases
+- https://github.com/DooDesch-Mods/MMORPGTycoon2-Performance/releases
 
 ## Parts by other authors
 
@@ -57,7 +57,7 @@ license does not cover them. See THIRD_PARTY_NOTICES.md and the notices retained
 
 ## Permission
 
-Ask for permission at https://support.doodesch.de/profiler.
+Ask for permission at https://support.doodesch.de/performance.
 
 ## No warranty
 

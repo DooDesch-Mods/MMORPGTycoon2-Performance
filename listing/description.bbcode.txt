@@ -1,11 +1,9 @@
-=== SUMMARY ===
-More frames per second in busy worlds: the game spends less time on characters you do not see, and it uses less of your computer in the background. Early version. Requires MT2 Mod Framework 0.8.0.
-
-=== DESCRIPTION ===
 [size=6][b]Performance[/b][/size]
 [size=4]More frames per second in busy worlds.[/size]
 
 🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/performance]support.doodesch.de/performance[/url].
+
+[url=https://mods.doodesch.de][img]https://mods.doodesch.de/img/badge.png[/img][/url]
 
 [img]https://raw.githubusercontent.com/DooDesch-Mods/MMORPGTycoon2-Performance/main/assets/brand/banner.png[/img]
 
@@ -19,7 +17,7 @@ MMORPG Tycoon 2 does most of its work on one processor core. In a big world that
 [/list]
 Your graphics settings stay as they are, and no objects or effects are removed.
 
-This is an early version. The gain depends on your world and your view. Your world size and frame rate with and without the mod help me improve it.
+This is an early version. The gain depends on your world and your view, and it is not measured yet. Your world size and frame rate with and without the mod help me improve it.
 
 [size=5][b]Install[/b][/size]
 Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.8.0 or later.
@@ -32,13 +30,13 @@ Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https:
 
 [size=5][b]Good to know[/b][/size]
 [list]
-[*]Both frame rate limits can be changed in the Mods window. 0 turns a limit off.[/*]
+[*]Both frame rate limits can be changed in the Mods window. 0 turns a limit off. They are not tested in the game yet.[/*]
 [*]The option [b]Leave out repeated drawing calls[/b] is experimental, off by default and not tested in the game yet.[/*]
 [*]Made for singleplayer. In a co-op session only the frame rate limits stay on.[/*]
 [*]The mod writes nothing into your saves. You can remove it at any time.[/*]
 [/list]
 
 [size=5][b]Links[/b][/size]
-[url=https://github.com/DooDesch-Mods/MMORPGTycoon2-Performance]Source code[/url] - [url=https://mods.doodesch.de]Discord[/url]
+[url=https://github.com/DooDesch-Mods/MMORPGTycoon2-Performance]Source and changelog[/url]
 
 [size=2][color=#888888]Thanks to everyone who endorses, reports bugs or shares ideas. Tips toward server costs: [url=https://ko-fi.com/doodesch]ko-fi.com/doodesch[/url][/color][/size]
