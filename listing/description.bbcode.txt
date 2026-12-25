@@ -1,7 +1,7 @@
 [size=6][b]MT2 Performance[/b][/size]
 Less work for your processor in busy worlds. Early version.
 
-🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/performance]support.doodesch.de/performance[/url].
+🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/mmorpgtycoon2-performance]support.doodesch.de/mmorpgtycoon2-performance[/url].
 
 [url=https://mods.doodesch.de][img]https://mods.doodesch.de/img/badge.png[/img][/url]
 
