@@ -57,7 +57,7 @@ license does not cover them. See THIRD_PARTY_NOTICES.md and the notices retained
 
 ## Permission
 
-Ask for permission at https://support.doodesch.de/performance.
+Ask for permission at https://support.doodesch.de/mmorpgtycoon2-performance.
 
 ## No warranty
 
