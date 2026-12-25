@@ -236,8 +236,8 @@ extern "C" MT2FW_EXPORT int MT2FW_CALL MT2FW_PluginLoad(const MT2FW_Host* api) {
     if (!api || api->size < sizeof *api || api->abi_version != MT2FW_ABI_VERSION) return 0;
     host = api;
     try {
-        define("frame_limit", {{"type", "integer"}, {"default", 0}, {"min", 0}, {"max", 360}, {"label", "Highest frame rate"}, {"description", "0 is no limit."}});
-        define("background_limit", {{"type", "integer"}, {"default", 30}, {"min", 0}, {"max", 360}, {"label", "Highest frame rate in the background"}, {"description", "Counts while another window is active. 0 is no limit."}});
+        define("frame_limit", {{"type", "integer"}, {"default", 0}, {"min", 0}, {"max", 360}, {"label", "Highest frame rate"}, {"description", "0 is no limit. A limit keeps the computer cooler and quieter."}});
+        define("background_limit", {{"type", "integer"}, {"default", 30}, {"min", 0}, {"max", 360}, {"label", "In the background"}, {"description", "Highest frame rate while another window is active. 0 is no limit."}});
         tokens[0] = host->subscribe(host->context, "update", on_update, nullptr);
         tokens[1] = host->subscribe(host->context, "world_ready", on_world_ready, nullptr);
         tokens[2] = host->subscribe(host->context, "world_leave", on_world_leave, nullptr);

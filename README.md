@@ -35,7 +35,7 @@ The defaults are right for most computers. Change them in the in-game Mods windo
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | Highest frame rate | 0 | 0 is no limit. A limit keeps the computer cooler and quieter |
-| Highest frame rate in the background | 30 | Counts while another window is active. 0 is no limit |
+| In the background | 30 | Highest frame rate while another window is active. 0 is no limit |
 
 ## Co-op
 
