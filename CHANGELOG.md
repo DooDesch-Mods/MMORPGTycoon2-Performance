@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- The Mods window of MT2 Mod Framework 0.10.0 and newer shows a game icon for Performance.
+- Short explanations next to the settings in the Mods window.
+
 ## 0.2.0
 
 - Characters in view but far from the camera are updated every second or every fourth frame. This saves the most when you look at a large part of a busy world.
