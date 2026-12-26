@@ -3,10 +3,10 @@
   "name": "Performance",
   "description": "Less work for your processor in busy worlds, and less load while the game is in the background.",
   "icon": "icon-game_menu",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "api_version": "1.0.0",
   "type": "native",
   "entry": "MT2Performance.dll",
   "capabilities": ["world.read"],
-  "multiplayer": "singleplayer"
+  "multiplayer": "local"
 }
