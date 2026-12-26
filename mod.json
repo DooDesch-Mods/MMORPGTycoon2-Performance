@@ -8,5 +8,5 @@
   "type": "native",
   "entry": "MT2Performance.dll",
   "capabilities": ["world.read"],
-  "multiplayer": "singleplayer"
+  "multiplayer": "local"
 }
